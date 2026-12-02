@@ -184,6 +184,11 @@ svg.pipe{width:100%;height:auto;display:block}
   .keys .frk{font-size:clamp(18px,2vw,26px)}
   .out{font-size:clamp(36px,6vw,72px)}
 }
+/* iPhone Duo outer display: the tabs move into the empty side strip under the status pill */
+html.duo-side .wrap{display:flex;grid-template-columns:none}
+html.duo-side nav{position:fixed;z-index:20;right:0;top:calc(env(safe-area-inset-top) + 180px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:var(--side);box-sizing:border-box;margin:0;padding:0 6px;display:flex;flex-direction:column;justify-content:center;gap:8px;background:none;border:0;border-radius:0}
+html.duo-side nav button{padding:16px 2px;font-size:14px;border-radius:12px;background:var(--plate);border:1px solid var(--line)}
+html.duo-side nav button[aria-selected="true"]{background:var(--accent);border-color:var(--accent)}
 </style>
 
 <div class="wrap">
@@ -2975,5 +2980,12 @@ renderHist();
 setBend(BEND[bendMode]?bendMode:'offset');
 setConv(CONV[convMode]?convMode:'length');
 showTab('calc');
+</script>
+<script>
+// iPhone Duo outer display: the system keeps a strip on the right (status pill), so only that
+// screen has a big right inset and no left inset. Regular iPhones in landscape have equal insets.
+(function(){var p=document.createElement('div');p.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)';document.documentElement.appendChild(p);
+function f(){var c=getComputedStyle(p),r=parseFloat(c.paddingRight)||0,l=parseFloat(c.paddingLeft)||0,on=r>=44&&l<8;document.documentElement.classList.toggle('duo-side',on);document.documentElement.style.setProperty('--side',r+'px')}
+f();addEventListener('resize',f);addEventListener('orientationchange',function(){setTimeout(f,300)});setTimeout(f,500)})();
 </script>
 <script>if(location.protocol==="https:"&&"serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script></html>
