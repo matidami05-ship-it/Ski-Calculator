@@ -40,7 +40,7 @@ h1{font-family:var(--display);font-weight:700;font-size:28px;white-space:nowrap;
 h1 span{color:var(--accent)}
 .sub{color:var(--muted);font-size:13px;text-align:right}
 @media (max-width:420px){.sub{display:none}}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--plate);border:1px solid var(--line);border-radius:10px;padding:4px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--plate);border:1px solid var(--line);border-radius:10px;padding:4px}
 nav button{font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:clip;border:0;background:transparent;color:var(--muted);padding:10px 2px;border-radius:7px;cursor:pointer;min-width:0}
 nav button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -149,6 +149,21 @@ svg.pipe{width:100%;height:auto;display:block}
 .empty{color:var(--muted);text-align:center;padding:28px 8px;line-height:1.5}
 @media (max-width:380px){.fields{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Tip tab */
+#tip{display:flex;flex-direction:column;gap:10px}
+.tip-money{display:flex;align-items:center;gap:6px;background:var(--well,#0f141b);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.tip-money span{font-family:var(--mono);font-size:28px;color:var(--muted)}
+.tip-money input{flex:1;min-width:0;border:0!important;background:transparent!important;font-family:var(--mono);font-size:32px;font-weight:600;padding:12px 0!important;color:var(--fg);outline:none}
+.tip-lab{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:4px}
+.tip-seg button{font-size:16px;padding:9px 14px}
+.tip-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tip-step{display:flex;align-items:center;gap:14px}
+.tip-step button{width:52px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--key,#252d38);color:var(--fg);font-size:26px;cursor:pointer}
+.tip-step span{font-family:var(--mono);font-size:26px;font-weight:600;min-width:2ch;text-align:center}
+.tip-step small{color:var(--muted);font-size:14px}
+#tipOut{margin-top:6px}
+#tipOut .row.big .v{font-size:26px}
+@media (min-width:720px){#tip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-content:start}#tip>*{grid-column:1}#tipOut{grid-column:2;grid-row:1/span 9;align-self:start;margin-top:0}}
 /* Wide and resizable windows: iPhone Duo (outer and inner displays), Split View, landscape, iPad, foldables */
 @media (min-width:640px){
   .wrap{max-width:1180px}
@@ -201,6 +216,7 @@ html.duo-side nav button[aria-selected="true"]{background:var(--accent);border-c
     <button role="tab" id="tab-calc" aria-selected="true" data-panel="calc">Calc</button>
     <button role="tab" id="tab-bend" aria-selected="false" data-panel="bend">Bending</button>
     <button role="tab" id="tab-conv" aria-selected="false" data-panel="conv">Convert</button>
+    <button role="tab" id="tab-tip" aria-selected="false" data-panel="tip">Tip</button>
     <button role="tab" id="tab-hist" aria-selected="false" data-panel="hist">History</button>
   </nav>
 
@@ -550,6 +566,19 @@ html.duo-side nav button[aria-selected="true"]{background:var(--accent);border-c
   </section>
 
   <!-- HISTORY -->
+  <section id="tip" class="plate" hidden>
+    <div class="field tip-bill"><label for="tp_b">Bill amount</label><div class="tip-money"><span>$</span><input id="tp_b" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div>
+    <div class="tip-lab">Tip</div>
+    <div class="seg tip-seg" id="tp_pct">
+      <button aria-pressed="false" data-p="10">10%</button><button aria-pressed="false" data-p="15">15%</button><button aria-pressed="false" data-p="18">18%</button><button aria-pressed="true" data-p="20">20%</button><button aria-pressed="false" data-p="22">22%</button><button aria-pressed="false" data-p="25">25%</button><button aria-pressed="false" data-p="c">Custom</button>
+    </div>
+    <div class="field" id="tp_cw" hidden><label for="tp_c">Custom tip (%)</label><input id="tp_c" inputmode="decimal" autocomplete="off" value="20"></div>
+    <div class="tip-lab">Split between</div>
+    <div class="tip-step"><button id="tp_m" aria-label="Fewer people">−</button><span id="tp_n">1</span><button id="tp_p" aria-label="More people">+</button><small id="tp_nl">person</small></div>
+    <div class="tip-lab">Round up</div>
+    <div class="seg tip-seg" id="tp_r"><button aria-pressed="true" data-r="no">No</button><button aria-pressed="false" data-r="tip">Tip</button><button aria-pressed="false" data-r="total">Total</button><button aria-pressed="false" data-r="each">Each person</button></div>
+    <div class="results" id="tipOut"></div>
+  </section>
   <section id="hist" class="plate" hidden>
     <div class="hbar">
       <div class="seg" id="histFilter">
@@ -710,11 +739,36 @@ function flashSaved(btn){btn.textContent='Saved ✓';btn.classList.add('done');s
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.panel)));
 function showTab(id){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.panel===id));
-  ['calc','bend','conv','hist'].forEach(p=>$('#'+p).hidden=p!==id);
+  ['calc','bend','conv','tip','hist'].forEach(p=>$('#'+p).hidden=p!==id);
   if(id==='hist') renderHistPanel();
   store.set('bb-tab',id);
 }
 
+/* ---------- tip ---------- */
+(function(){
+  let pct=20,people=1,rnd='no';
+  const money=x=>'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function run(){
+    const b=parseFloat(String($('#tp_b').value).replace(/[$,\s]/g,''));const p=pct==='c'?(parseFloat($('#tp_c').value)||0):pct;
+    $('#tp_n').textContent=people;$('#tp_nl').textContent=people===1?'person':'people';
+    if(!isFinite(b)||b<=0){$('#tipOut').innerHTML='<div class="row"><span class="k">Enter the bill amount.</span></div>';return}
+    let tip=b*p/100,tot=b+tip,each=tot/people;
+    if(rnd==='tip'){tip=Math.ceil(tip);tot=b+tip;each=tot/people}
+    else if(rnd==='total'){tot=Math.ceil(tot);tip=tot-b;each=tot/people}
+    else if(rnd==='each'){each=Math.ceil(each);tot=each*people;tip=tot-b}
+    const rows=[['Tip',money(tip),true],['Total',money(tot),true]];
+    if(people>1)rows.push(['Each person pays',money(each),true],['Each person’s tip',money(tip/people)],['Each person’s share of the bill',money(b/people)]);
+    if(rnd!=='no')rows.push(['Actual tip',(tip/b*100).toFixed(1)+'%']);
+    $('#tipOut').innerHTML=rows.map(([k,v,big])=>`<div class="row${big?' big':''}"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+  }
+  const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b);run()});
+  seg('#tp_pct',b=>{pct=b.dataset.p==='c'?'c':+b.dataset.p;$('#tp_cw').hidden=pct!=='c'});
+  seg('#tp_r',b=>{rnd=b.dataset.r});
+  $('#tp_m').onclick=()=>{people=Math.max(1,people-1);run()};
+  $('#tp_p').onclick=()=>{people=Math.min(99,people+1);run()};
+  $('#tp_b').addEventListener('input',run);$('#tp_c').addEventListener('input',run);
+  run();
+})();
 /* ---------- calculator ---------- */
 let expr='', last=null, viewMode=null;
 const opMap={'*':'×','/':'÷','-':'−'};
