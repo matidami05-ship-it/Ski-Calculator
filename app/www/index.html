@@ -722,12 +722,13 @@ function pretty(e){return e.replace(/[*/-]/g,c=>opMap[c]).replace(/⁄/g,'/')}
 const ph='<span class="ph"></span>';
 function sfrac(a,b,cls=''){return `<span class="fr ${cls}"><span class="frn">${a||ph}</span><span class="frd">${b||ph}</span></span>`}
 // textbook view of what was typed
+const grp=t=>{const [a,b]=String(t).split('.');return a.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(b!==undefined?'.'+b:'')};
 function exprHTML(e){
   const re=/(\d+(?:\.\d+)?) (\d*)(⁄?)(\d*)|(\d+)⁄(\d*)|(\d+\.?\d*|\.\d+)|([-+*/()])|(\s+)/g;let h='',m;
   while((m=re.exec(e))){
-    if(m[1]!==undefined)h+=`<span class="tk"><span class="mx">${m[1]}${sfrac(m[2],m[4],'sm')}</span></span>`;
+    if(m[1]!==undefined)h+=`<span class="tk"><span class="mx">${grp(m[1])}${sfrac(m[2],m[4],'sm')}</span></span>`;
     else if(m[5]!==undefined)h+=`<span class="tk">${sfrac(m[5],m[6])}</span>`;
-    else if(m[7]!==undefined)h+=`<span class="tk">${m[7]}</span>`;
+    else if(m[7]!==undefined)h+=`<span class="tk">${grp(m[7])}</span>`;
     else if(m[8]!==undefined)h+='()'.includes(m[8])?`<span class="tk">${m[8]}</span>`:`<span class="tk op">${opMap[m[8]]||m[8]}</span>`;
   }
   return h;
@@ -737,19 +738,19 @@ function evalExpr(e){const r=evalR(e);return r?RAT.toNum(r):NaN}
 const absB=x=>x<0n?-x:x;
 function ratHTML(r,mode){
   const neg=r.n<0n,n=absB(r.n),d=r.d,s=neg?'−':'';
-  if(d===1n)return s+n.toString();
+  if(d===1n)return s+grp(n);
   if(mode==='dec')return num(RAT.toNum(r),10);
   if(d>64n&&64n%d!==0n){ // not a tape-measure fraction: show nearest 1/64
-    const v=Math.abs(RAT.toNum(r)),q=Math.round(v*64);if(q%64===0)return `≈ ${s}${q/64}`;
+    const v=Math.abs(RAT.toNum(r)),q=Math.round(v*64);if(q%64===0)return `≈ ${s}${grp(q/64)}`;
     let g_=64;{let x=q,y=64;while(y){[x,y]=[y,x%y]}g_=x}const nn=q/g_,dd=64/g_,w=Math.floor(nn/dd),rm=nn%dd;
-    return `<span class="approx-sign">≈</span>${s}`+(mode==='mixed'&&w?`<span class="mx">${w}${sfrac(rm,dd,'sm')}</span>`:sfrac(nn,dd));}
-  if(mode==='mixed'&&n>d){const w=n/d,rem=n%d;return `${s}<span class="mx">${w}${sfrac(rem,d,'sm')}</span>`}
+    return `<span class="approx-sign">≈</span>${s}`+(mode==='mixed'&&w?`<span class="mx">${grp(w)}${sfrac(rm,dd,'sm')}</span>`:sfrac(nn,dd));}
+  if(mode==='mixed'&&n>d){const w=n/d,rem=n%d;return `${s}<span class="mx">${grp(w)}${sfrac(rem,d,'sm')}</span>`}
   return s+sfrac(n,d);
 }
 const oddFrac=r=>r.d>64n&&64n%r.d!==0n;
 function ratText(r,mode){const neg=r.n<0n,n=absB(r.n),d=r.d,s=neg?'-':'';
-  if(d===1n)return s+n;if(mode==='dec')return num(RAT.toNum(r),10);
-  if(mode==='mixed'&&n>d)return `${s}${n/d} ${n%d}/${d}`;return `${s}${n}/${d}`}
+  if(d===1n)return s+grp(n);if(mode==='dec')return num(RAT.toNum(r),10);
+  if(mode==='mixed'&&n>d)return `${s}${grp(n/d)} ${n%d}/${d}`;return `${s}${n}/${d}`}
 // how the answer is entered back into the calculator to keep going
 function ratExpr(r,mode){const neg=r.n<0n,n=absB(r.n),d=r.d,s=neg?'-':'';
   if(d===1n)return s+n;if(mode==='dec')return String(+RAT.toNum(r).toFixed(10));
